@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="lock-on">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -95,7 +95,7 @@
   /* sidebar workflow tabs */
   .side-wrap{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px;}
   @media (max-width:1000px){.side-wrap{position:static;max-height:none;}}
-  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#e2e8f0;padding:4px;border-radius:10px;position:sticky;top:0;z-index:20;}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#e2e8f0;padding:4px;border-radius:10px;position:sticky;top:0;z-index:20;}
   .tab-btn{border:none;background:transparent;border-radius:7px;padding:7px 2px 6px;cursor:pointer;font-size:11px;font-weight:700;color:#475569;line-height:1.25;}
   .tab-btn .n{display:block;font-size:13px;color:#0369a1;}
   .tab-btn.active{background:#fff;color:#0c4a6e;box-shadow:0 1px 3px rgba(0,0,0,.15);}
@@ -114,8 +114,13 @@
   .modal-head b{font-size:15px;color:#0c4a6e;}
   .modal-head input{max-width:260px;margin-left:auto;}
   .modal-x{background:#f1f5f9;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:800;}
-  #guideBody{padding:6px 16px 18px;}
-  #guideBody h3{font-size:13px;color:#0369a1;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.4px;border-left:4px solid var(--primary);padding-left:8px;}
+  .guide-page{order:1;}
+  .guide-nav{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;}
+  .guide-nav a{font-size:11px;font-weight:700;color:var(--primary-dark);background:#e0f2fe;border-radius:999px;padding:3px 9px;text-decoration:none;cursor:pointer;}
+  .guide-nav a:hover{background:#bae6fd;}
+  table.gtbl td.term{font-weight:800;color:#0f172a;width:210px;min-width:150px;}
+  #guideBody{padding:0 2px 6px;}
+  #guideBody h2{font-size:16px;color:#0c4a6e;margin:22px 0 4px;} #guideBody h3{font-size:13px;color:#0369a1;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.4px;border-left:4px solid var(--primary);padding-left:8px;}
   table.gtbl{width:100%;border-collapse:collapse;font-size:12px;}
   table.gtbl th{background:#f1f5f9;text-align:left;padding:6px 8px;border-bottom:2px solid var(--border);font-size:11px;color:#334155;}
   table.gtbl td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.4;}
@@ -155,7 +160,7 @@
     </div>
     <div class="hdr-right">
       <button class="hdr-btn" id="paramBtn">🧪 Select parameters</button>
-      <button class="hdr-btn" id="guideBtn">📖 Index &amp; parameter guide</button>
+      <button class="hdr-btn" id="guideBtn">📖 Glossary</button>
       <span class="badge">UC Davis · Advanced Irrigation Lab</span>
     </div>
   </header>
@@ -168,6 +173,7 @@
       <button class="tab-btn" data-pane="cal"><span class="n">2</span>Calibrate</button>
       <button class="tab-btn" data-pane="trt"><span class="n">3</span>Treatments</button>
       <button class="tab-btn" data-pane="tools"><span class="n">4</span>Map tools</button>
+      <button class="tab-btn" data-pane="guide"><span class="n">5</span>Glossary</button>
     </div>
     <div class="stack">
 
@@ -312,6 +318,13 @@
         <p class="note" style="margin-bottom:0;">Each polygon is one plot; plots sharing the same treatment value are pooled. The summary lists mean, SD, quartiles and range of the parameters you selected. <b>Excel</b> = all numbers; <b>Report</b> = one printable HTML summary of every parameter (tables, boxplots, formulas, meanings).</p>
       </div>
 
+      <div class="card" data-pane="guide">
+        <div class="section-title">Glossary</div>
+        <p class="step-intro">Every term, input, output and index used in this tool, with formulas and how to interpret them. The full text is shown to the left; search or jump to a section here.</p>
+        <input type="text" id="guideSearch" placeholder="Search (e.g. NDVI, VPD, CWSI, DSM)…">
+        <div class="guide-nav" id="guideNav"></div>
+      </div>
+
       <div class="card" data-pane="tools">
         <div class="section-title">Background map</div>
         <div class="toggle-group" id="basemapToggle">
@@ -334,6 +347,11 @@
     </div>
 
     <!-- ================= WORKSPACE ================= -->
+    <div class="card guide-page" id="guidePage" style="display:none;">
+      <div class="section-title">Glossary — terminology &amp; indices</div>
+      <div id="guideBody"></div>
+    </div>
+
     <div class="workspace">
       <div class="card" style="display:flex;flex-direction:column;gap:12px;">
         <div class="toolbar">
@@ -403,17 +421,6 @@
         <p class="note">Whole-image distribution (systematic subsample). Whiskers = 5th–95th percentile, ◆ = mean.</p>
       </div>
     </div>
-  </div>
-</div>
-
-<div class="modal" id="guideModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <b>Index &amp; parameter guide</b>
-      <input type="text" id="guideSearch" placeholder="Filter (e.g. NDVI, stress, chlorophyll)…">
-      <button class="modal-x" id="guideClose" title="Close">✕</button>
-    </div>
-    <div id="guideBody"></div>
   </div>
 </div>
 
@@ -1742,6 +1749,10 @@ $('excelBtn').addEventListener('click',()=>{
 function showPane(p){
   document.querySelectorAll('#sideTabs .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.pane===p));
   document.querySelectorAll('.stack > .card[data-pane]').forEach(c=>{ c.style.display=(c.dataset.pane===p)?'':'none'; });
+  const g=(p==='guide');
+  document.querySelector('.workspace').style.display=g?'none':'';
+  $('guidePage').style.display=g?'block':'none';
+  if(g) renderGuide(); else if(typeof map!=='undefined'&&map) setTimeout(()=>map.invalidateSize(),0);
 }
 document.querySelectorAll('#sideTabs .tab-btn').forEach(b=>b.addEventListener('click',()=>showPane(b.dataset.pane)));
 showPane('data');
@@ -1763,19 +1774,100 @@ function guideRows(filter){
         return `<tr><td class="nm">${esc(v.label)}${v.unit?`<div class="u">${esc(v.unit)}</div>`:''}</td><td class="fm">${esc(v.f)}</td><td>${pills}</td><td>${esc(v.m)}</td><td>${esc(v.r)}</td></tr>`;
       }).join('')+'</tbody></table></div>';
   });
-  return html||'<p class="gnote">No variable matches the filter.</p>';
+  return html;
 }
-function guideStatic(){
-  return `<h3>Symbols</h3><p class="gnote">Blue, Green, Red, RedEdge and NIR are surface reflectances (0–1, after the reflectance divisor). Tc = canopy (pixel) temperature; Tair = air temperature; Twet / Tdry = cold and hot boundary temperatures; ETo = reference evapotranspiration. Calibration inputs are set in the <b>Calibrate</b> tab.</p>
-  <h3>How summaries are computed</h3>
-  <p class="gnote">Treatment tables report the mean and the pixel-to-pixel standard deviation of every polygon pixel in the treatment (plots with the same treatment value are pooled). <b>Canopy pixels only</b> removes soil pixels (NDVI below the canopy threshold) before computing means, which matters most for canopy temperature, CWSI, ETa and height. <b>Canopy volume</b> = Σ(height × pixel area). Choose which parameters are mapped, summarised and exported in <b>Select parameters</b>.</p>`;
+const GLOSSARY=[
+ {id:'data',title:'Imagery & georeferencing',items:[
+  ['Orthomosaic','Georeferenced image stitched from the UAV photos. Every pixel has one value per band and a known position on the ground.'],
+  ['Band','One layer of the multispectral image (Blue, Green, Red, Red edge, NIR, Thermal). The Data tab maps each band number of the file to its colour; any band can be set to “none”.'],
+  ['Reflectance & DN','Reflectance is the fraction of sunlight a surface reflects (0–1). Many files store it as integer digital numbers (DN); the reflectance divisor (e.g. 10000, 65535) converts DN to 0–1. Indices that use constants, such as EVI, need true 0–1 reflectance.'],
+  ['Thermal band','Radiometric surface temperature of each pixel, in °C or Kelvin (set “Thermal units in file”). Kelvin is converted to °C.'],
+  ['Pixel / ground resolution','One image cell. The ground resolution (m/px) is shown after loading; pixel area = resolution².'],
+  ['GeoTIFF','Image file that carries its map position and coordinate system. Used for the orthomosaic, the DSM/DEM and the exported layers (Float32, nodata −9999).'],
+  ['CRS / EPSG / UTM','Coordinate reference system of the data, usually given as an EPSG code (for example 32610 = WGS 84 / UTM zone 10N). If the file’s CRS is not recognised, enter a custom proj4 string. Shapefiles without a .prj are assumed to use the orthomosaic CRS.'],
+  ['Footprint','Dashed outline on the map showing the extent of the orthomosaic. The map zooms to it on loading; its centre sets the latitude/longitude used for weather.'],
+  ['Nodata','Pixels without valid data (NaN, 0 in the thermal band, or the file’s nodata value). They are ignored in maps and statistics.'],
+  ['Basemap','Background map under the layer: satellite (Esri imagery) or street map.'],
+  ['Layer, opacity & colour stretch','Any variable can be drawn on the map. Colours are stretched between the 2nd and 98th percentile of the values so a few extreme pixels do not wash out the map; opacity controls how much of the basemap shows through.'],
+  ['Pixel extraction','Click the map to read the value of key layers at that point, list the points, and download them as CSV.']]},
+ {id:'terrain',title:'Surface model, ground & plant height',items:[
+  ['DSM (digital surface model)','Elevation of the top surface: canopy where there are plants, soil where there are none. This is what you load as “surface model”.'],
+  ['DEM (digital elevation model) / ground','Elevation of the bare ground. In this tool the ground DEM is DSM − plant height, using either the estimated ground surface or a bare-soil DEM you provide.'],
+  ['Bare-soil DEM','A DEM from a flight before planting or emergence. It gives the most accurate ground surface; it must share the datum and georeferencing quality of the DSM.'],
+  ['Ground surface (local percentile)','When no bare-soil DEM is given, the ground is estimated from the DSM itself: the image is split into blocks, a low percentile of the DSM in each block is taken as ground, and these values are interpolated smoothly.'],
+  ['Block size','Side of the square window (m) used for the local-percentile ground. It must be large enough to contain bare soil (inter-row, headlands) but small compared with terrain changes. Too small: canopy is mistaken for ground and height is underestimated. Too large: slopes are not followed.'],
+  ['Percentile (ground)','Which low percentile of the DSM in a block counts as ground (default 5th). Lower picks the lowest points (good when soil is sparse, noisier); higher is more stable but biases the ground upward under dense canopy.'],
+  ['Plant height','DSM − ground, in metres, never below 0. Best read with “Canopy pixels only”; closed canopies without visible soil need a bare-soil DEM.'],
+  ['Canopy volume','Σ(height × pixel area) over the treatment, in m³, and per hectare (m³/ha).'],
+  ['Slope, northness, eastness','Terrain shape from the DSM (Horn 3×3 gradient). On a surface model they also reflect canopy roughness; use a bare-soil DEM for true ground slope.']]},
+ {id:'canopy',title:'Canopy & vegetation structure',items:[
+  ['Canopy mask / threshold','A pixel counts as canopy when NDVI is at or above the canopy threshold. The mean of the mask over a plot is the canopy cover.'],
+  ['Otsu threshold','Automatic way of splitting canopy from soil: it picks the NDVI value that best separates the two groups of pixels in the histogram. Used when “Auto-detect canopy thresholds” is ticked.'],
+  ['NDVI soil / full-cover values','NDVI of bare soil and of complete canopy, taken from low and high percentiles of the image (or entered). They scale FVC.'],
+  ['FVC (fractional vegetation cover)','Fraction of the pixel covered by vegetation, from NDVI scaled between the soil and full-cover values and squared.'],
+  ['LAI (leaf area index)','Leaf area per unit ground area (m²/m²), from FVC with the Beer–Lambert law: LAI = −ln(1 − FVC)/k.'],
+  ['k (extinction coefficient)','How strongly leaves block light, depending on leaf angle (≈0.5 for randomly oriented leaves). Set in Canopy & vegetation parameters.'],
+  ['fIPAR','Fraction of incident photosynthetically active radiation intercepted by the canopy, estimated linearly from NDVI (coefficients are crop specific).'],
+  ['Kcb (basal crop coefficient)','FAO-56 ratio of crop transpiration to ETo under no stress; estimated linearly from NDVI and clipped at 1.3. Multiply by ETo for potential transpiration.'],
+  ['Canopy pixels only','Summary option that discards soil pixels (NDVI below the canopy threshold) before computing treatment means. It matters most for temperature, CWSI, ETa and height.']]},
+ {id:'weather',title:'Weather & flight information',items:[
+  ['Flight date & hours','Local date and start/end time of the flight. Hourly weather is averaged over the nearest whole hours of that window.'],
+  ['Open-Meteo','Free weather service used to download hourly temperature, humidity, solar radiation and reference ET for the location and date. Values come from gridded reanalysis or forecast models (about 10 km); station data such as CIMIS are better when available.'],
+  ['T_air','Air temperature at 2 m (°C), averaged over the flight hours. Used by SSEBop, eeMETRIC and Tc − T_air.'],
+  ['RH (relative humidity)','Water vapour in the air as a percentage of what it could hold at that temperature.'],
+  ['VPD (vapour pressure deficit)','Atmospheric dryness (kPa) = saturation vapour pressure × (1 − RH/100). The higher the VPD, the stronger the evaporative demand. Shown in the weather summary and CSV.'],
+  ['Solar (shortwave) radiation','Incoming sunlight on a horizontal surface (W/m²). It drives evapotranspiration and shows the diurnal cycle.'],
+  ['ETo (reference evapotranspiration)','Evapotranspiration of a standard well-watered grass surface from the FAO-56 Penman–Monteith equation. The daily total (mm/day) scales the ETa models; the hourly curve is for information.']]},
+ {id:'water',title:'Water use & stress',items:[
+  ['Tc (canopy / surface temperature)','Temperature of each thermal pixel. Transpiring canopies are cooler; stomatal closure raises Tc. Pixels with incomplete cover mix canopy and soil.'],
+  ['T_wet (cold)','Temperature of a fully transpiring, unstressed canopy: the lower limit for the thermal models.'],
+  ['T_dry (hot)','Temperature of a non-transpiring surface, such as dry bare soil or a fully stressed canopy: the upper limit.'],
+  ['Suggest T_wet / T_dry','Button that proposes the limits from the image: T_wet = low percentile of canopy Tc, T_dry = high percentile of bare-soil Tc. Check and adjust them.'],
+  ['CWSI (crop water stress index)','(Tc − T_wet)/(T_dry − T_wet), clipped to 0–1. 0 = no stress (at T_wet), 1 = maximum stress (at T_dry). It depends directly on the limits you set.'],
+  ['Ig (stomatal conductance index)','(T_dry − Tc)/(Tc − T_wet), clipped 0–10. Proportional to stomatal conductance; higher = more open stomata.'],
+  ['Tc − T_air','Canopy minus air temperature: negative = canopy cooler than air (transpiring), positive = warmer (often stress).'],
+  ['ETa (actual evapotranspiration)','Water actually lost from soil and plants, in mm/day, estimated here as an evaporative fraction × ETo.'],
+  ['Evaporative fraction','Share of the evaporative demand that is met, from 0 (no ET) to about 1 (full ET). Thermal models take it from where Tc sits between the limits.'],
+  ['S-SEBI','(T_dry − Tc)/(T_dry − T_wet) × ETo.'],
+  ['SSEBop','1 − (Tc − (T_air + 2))/(T_dry − T_wet), times ETo; the cold reference is air temperature + 2 °C.'],
+  ['eeMETRIC','(T_dry − Tc)/(T_dry − T_air) × 1.05 × ETo, with 1.05 as the alfalfa-reference scaling.'],
+  ['SIMS','Crop-coefficient model: Kc = 1.25 × NDVI + 0.1, clipped to 0.05–1.3, times ETo. Not thermal, so it follows canopy size rather than stress.'],
+  ['PT-JPL','Priestley–Taylor-type canopy ET: NDVI² (capped at 1) × 1.26 × 0.75 × ETo. Vegetation-driven, not stress-sensitive here.'],
+  ['ETa ensemble','Trimmed mean of the available ETa models (the highest and lowest are dropped when enough models exist), which limits the influence of one outlying model.'],
+  ['Kc / Kcb','Crop coefficient (total) and basal crop coefficient: ET or transpiration divided by ETo.']]},
+ {id:'summary',title:'Treatments, statistics & outputs',items:[
+  ['Plot','One polygon of the boundary shapefile.'],
+  ['Treatment','Group of plots that share the same value in the chosen treatment field. Plots with the same treatment are pooled in the summary.'],
+  ['Zonal statistics','Statistics of all raster pixels falling inside a polygon or treatment.'],
+  ['Mean, SD','Pixel-weighted mean of the treatment and the pixel-to-pixel standard deviation inside it (not the variation between plots).'],
+  ['Median, quartiles, P05 / P95','Percentiles of the pixel values: 50th, 25th/75th, 5th/95th. Computed from a systematic subsample of up to 10,000 pixels per treatment.'],
+  ['Boxplot','Box = quartiles, red line = median, diamond = mean, whiskers = 5th–95th percentile.'],
+  ['Parameter selection','Choose which variables are mapped, summarised and exported. Presets can be combined.'],
+  ['Excel export','One workbook: README (settings and variable dictionary), Treatment_Means, Treatment_Stats, Plot_Means and, with a DSM, DEM_Summary.'],
+  ['Summary report','One printable HTML file (print to PDF) with settings, highest/lowest treatments, means by group, boxplots and all parameter descriptions.'],
+  ['GeoTIFF export','Writes the layer on the map as a single-band Float32 GeoTIFF with nodata −9999 that opens in ArcGIS and QGIS.']]}
+];
+function guideNorm(t){ return (t||'').toLowerCase(); }
+function guideStatic(q){
+  let html='';
+  GLOSSARY.forEach(sec=>{
+    const items=sec.items.filter(it=>!q||guideNorm(it[0]+' '+it[1]).includes(q));
+    if(!items.length) return;
+    html+=`<h3 id="gl-${sec.id}">${esc(sec.title)}</h3><table class="gtbl"><tbody>`+items.map(it=>`<tr><td class="term">${esc(it[0])}</td><td>${esc(it[1])}</td></tr>`).join('')+'</tbody></table>';
+  });
+  return html;
 }
-function renderGuide(){ $('guideBody').innerHTML=guideStatic()+guideRows($('guideSearch').value); }
-function openGuide(){ $('guideModal').style.display='flex'; renderGuide(); $('guideSearch').focus(); }
-$('guideBtn').addEventListener('click',openGuide);
-$('guideClose').addEventListener('click',()=>{ $('guideModal').style.display='none'; });
-$('guideModal').addEventListener('click',e=>{ if(e.target===$('guideModal')) $('guideModal').style.display='none'; });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('guideModal').style.display='none'; });
+function renderGuide(){
+  const q=guideNorm($('guideSearch').value).trim();
+  const terms=guideStatic(q), idx=guideRows(q);
+  $('guideBody').innerHTML=(terms||idx)
+    ? `<p class="gnote">Blue, Green, Red, RedEdge and NIR in the formulas are surface reflectances (0–1). Calibration inputs are set in the <b>Calibrate</b> tab.</p>`+terms+(idx?`<h2 id="gl-indices">Indices &amp; variables</h2>`+idx:'')
+    : '<p class="gnote">Nothing matches the search.</p>';
+  $('guideNav').innerHTML=GLOSSARY.map(sec=>`<a data-go="gl-${sec.id}">${esc(sec.title.split(' & ')[0].split(',')[0])}</a>`).join('')+'<a data-go="gl-indices">Indices</a>';
+}
+$('guideNav').addEventListener('click',e=>{ const a=e.target.closest('[data-go]'); if(!a) return; const t=document.getElementById(a.dataset.go); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); });
+$('guideBtn').addEventListener('click',()=>showPane('guide'));
+$('guideSearch').addEventListener('input',renderGuide);
 $('guideSearch').addEventListener('input',renderGuide);
 
 /* =========================================================================
@@ -2148,5 +2240,138 @@ updateSelCount();
 $('maskMode').addEventListener('change',()=>{ Z=null; hideResults(); updateZonalButtons(); });
 $('processBtn').disabled=true;
 </script>
+<!-- ===== LOCK SCREEN (add-lock-code skill) ===== -->
+<style id="lockStyle">
+  html.lock-on body > *:not(#lockOverlay){visibility:hidden !important;}
+  #lockOverlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:#0f172a;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+  #lockOverlay .lk-box{width:100%;max-width:340px;background:#fff;border-radius:14px;padding:26px 24px 20px;box-shadow:0 12px 40px rgba(0,0,0,.45);text-align:center;}
+  #lockOverlay h2{margin:0 0 4px;font-size:18px;color:#0f172a;}
+  #lockOverlay p{margin:0 0 14px;font-size:12.5px;color:#475569;line-height:1.45;}
+  #lockOverlay input{width:100%;box-sizing:border-box;padding:11px 12px;font-size:20px;letter-spacing:6px;text-align:center;border:1.5px solid #cbd5e1;border-radius:9px;margin-bottom:10px;}
+  #lockOverlay input:focus{outline:none;border-color:#0284c7;}
+  #lockOverlay button{width:100%;padding:10px;border:none;border-radius:9px;background:#0284c7;color:#fff;font-weight:700;font-size:14px;cursor:pointer;margin-top:2px;}
+  #lockOverlay button.lk-sec{background:#e2e8f0;color:#0f172a;}
+  #lockOverlay .lk-msg{min-height:18px;font-size:12px;color:#b91c1c;margin:2px 0 6px;} #lockOverlay .lk-msg.ok{color:#15803d;}
+  #lockOverlay .lk-link{display:inline-block;margin-top:12px;font-size:11.5px;color:#64748b;cursor:pointer;text-decoration:underline;}
+  #lockOverlay [hidden]{display:none !important;}
+</style>
+<div id="lockOverlay" role="dialog" aria-modal="true" aria-label="Access code">
+  <div class="lk-box">
+    <div id="lkMain">
+      <h2>🔒 Enter access code</h2>
+      <p>This tool is protected. Enter the code to continue.</p>
+      <input id="lkCode" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••">
+      <div class="lk-msg" id="lkMsg"></div>
+      <button id="lkGo" type="button">Unlock</button>
+      <span class="lk-link" id="lkAdminLink">Administrator</span>
+    </div>
+    <div id="lkAdmin" hidden>
+      <h2>Administrator</h2>
+      <p id="lkAdminHelp">Enter the administrator code.</p>
+      <div id="lkAdminStep1">
+        <input id="lkAdminCode" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••">
+        <button id="lkAdminGo" type="button">Continue</button>
+      </div>
+      <div id="lkAdminStep2" hidden>
+        <input id="lkNew" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="New code (4–12 digits)">
+        <input id="lkNew2" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Repeat new code">
+        <button id="lkSave" type="button">Save new access code</button>
+        <button id="lkReset" type="button" class="lk-sec" style="margin-top:8px;">Reset to the default code</button>
+      </div>
+      <div class="lk-msg" id="lkAdminMsg"></div>
+      <button id="lkBack" type="button" class="lk-sec">← Back</button>
+    </div>
+  </div>
+</div>
+<script id="lockScript">
+(function(){
+  /* ---- configuration (hashes only; the codes themselves are never stored in the file) ---- */
+  var SALT='6a68c18bab39', USER_HASH='6377ad91c5b458fc2fe6bf79fab601aef3a0a45a28bec762b760dffdbe22257f', ADMIN_HASH='043d2b4fb31d4e52ec5f7e2adfbb5940890542bee91a317c93a79277bb30da7c';
+  var KEY_USER='lock.userHash.v1:'+SALT, KEY_SESSION='lock.unlocked.v1:'+SALT, REMEMBER_SESSION=true;
+  var root=document.documentElement, $=function(id){return document.getElementById(id);};
+  function store(kind,k,v){ try{ var s=kind==='local'?localStorage:sessionStorage; if(v===undefined) return s.getItem(k); if(v===null) s.removeItem(k); else s.setItem(k,v); }catch(e){} return null; }
+
+  /* ---- SHA-256 (WebCrypto when available, pure-JS fallback otherwise) ---- */
+  function sha256js(msg){
+    var K=[],H=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225],i,j;
+    var p=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,227,229,233,239,241,251,257,263,269,271,277,281,283,293,307,311];
+    for(i=0;i<64;i++) K[i]=Math.floor((Math.pow(p[i],1/3)%1)*4294967296)>>>0;
+    var b=unescape(encodeURIComponent(msg)), l=b.length, w=[];
+    for(i=0;i<l;i++) w[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);
+    w[l>>2]|=0x80<<(24-(l%4)*8); w[(((l+8)>>6)+1)*16-1]=l*8;
+    function r(x,n){return (x>>>n)|(x<<(32-n));}
+    for(var o=0;o<w.length;o+=16){
+      var a=H.slice(),t=[];
+      for(j=0;j<64;j++){
+        if(j<16) t[j]=w[o+j]|0; else { var s0=r(t[j-15],7)^r(t[j-15],18)^(t[j-15]>>>3), s1=r(t[j-2],17)^r(t[j-2],19)^(t[j-2]>>>10); t[j]=(t[j-16]+s0+t[j-7]+s1)|0; }
+        var S1=r(a[4],6)^r(a[4],11)^r(a[4],25), ch=(a[4]&a[5])^(~a[4]&a[6]), t1=(a[7]+S1+ch+K[j]+t[j])|0;
+        var S0=r(a[0],2)^r(a[0],13)^r(a[0],22), mj=(a[0]&a[1])^(a[0]&a[2])^(a[1]&a[2]), t2=(S0+mj)|0;
+        a=[(t1+t2)|0,a[0],a[1],a[2],(a[3]+t1)|0,a[4],a[5],a[6]];
+      }
+      for(j=0;j<8;j++) H[j]=(H[j]+a[j])|0;
+    }
+    return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8);}).join('');
+  }
+  function sha256(msg){
+    if(window.crypto&&crypto.subtle&&window.TextEncoder){
+      return crypto.subtle.digest('SHA-256',new TextEncoder().encode(msg)).then(function(buf){
+        return Array.prototype.map.call(new Uint8Array(buf),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');
+      }).catch(function(){return sha256js(msg);});
+    }
+    return Promise.resolve(sha256js(msg));
+  }
+  function hashCode(code){ return sha256(SALT+':'+code); }
+
+  /* ---- unlock / lock ---- */
+  function unlock(){
+    root.classList.remove('lock-on'); var o=$('lockOverlay'); if(o) o.style.display='none';
+    if(REMEMBER_SESSION) store('session',KEY_SESSION,'1');
+    setTimeout(function(){ try{ window.dispatchEvent(new Event('resize')); }catch(e){} try{ if(typeof map!=='undefined'&&map&&map.invalidateSize) map.invalidateSize(); }catch(e){} },50);
+  }
+  window.lockNow=function(){ store('session',KEY_SESSION,null); location.reload(); };
+  if(REMEMBER_SESSION&&store('session',KEY_SESSION)==='1'){ root.classList.remove('lock-on'); $('lockOverlay').style.display='none'; return; }
+  root.classList.add('lock-on');
+
+  /* ---- attempt throttling ---- */
+  var fails=0, blockedUntil=0;
+  function throttled(msgEl){ var left=Math.ceil((blockedUntil-Date.now())/1000); if(left>0){ msgEl.className='lk-msg'; msgEl.textContent='Too many attempts. Wait '+left+' s.'; return true; } return false; }
+  function failed(msgEl){ fails++; if(fails>=5){ blockedUntil=Date.now()+30000; fails=0; msgEl.textContent='Too many attempts. Wait 30 s.'; } else msgEl.textContent='Incorrect code.'; msgEl.className='lk-msg'; }
+
+  /* ---- main screen ---- */
+  function currentUserHash(){ return store('local',KEY_USER)||USER_HASH; }
+  function tryUnlock(){
+    var m=$('lkMsg'); if(throttled(m)) return;
+    var code=$('lkCode').value.trim(); if(!code){ m.textContent='Enter the code.'; return; }
+    hashCode(code).then(function(h){
+      if(h===currentUserHash()||h===ADMIN_HASH){ unlock(); } else { failed(m); $('lkCode').value=''; $('lkCode').focus(); }
+    });
+  }
+  $('lkGo').addEventListener('click',tryUnlock);
+  $('lkCode').addEventListener('keydown',function(e){ if(e.key==='Enter') tryUnlock(); });
+
+  /* ---- administrator screen ---- */
+  function show(which){ $('lkMain').hidden=(which!=='main'); $('lkAdmin').hidden=(which!=='admin'); $(which==='main'?'lkCode':'lkAdminCode').focus(); }
+  $('lkAdminLink').addEventListener('click',function(){ $('lkAdminStep1').hidden=false; $('lkAdminStep2').hidden=true; $('lkAdminHelp').textContent='Enter the administrator code.'; $('lkAdminMsg').textContent=''; $('lkAdminCode').value=''; show('admin'); });
+  $('lkBack').addEventListener('click',function(){ show('main'); });
+  $('lkAdminGo').addEventListener('click',adminLogin);
+  $('lkAdminCode').addEventListener('keydown',function(e){ if(e.key==='Enter') adminLogin(); });
+  function adminLogin(){
+    var m=$('lkAdminMsg'); if(throttled(m)) return;
+    hashCode($('lkAdminCode').value.trim()).then(function(h){
+      if(h===ADMIN_HASH){ $('lkAdminStep1').hidden=true; $('lkAdminStep2').hidden=false; $('lkAdminHelp').textContent='Set the access code that users must enter.'; m.textContent=''; $('lkNew').focus(); }
+      else { failed(m); $('lkAdminCode').value=''; }
+    });
+  }
+  $('lkSave').addEventListener('click',function(){
+    var m=$('lkAdminMsg'), a=$('lkNew').value.trim(), b=$('lkNew2').value.trim();
+    if(!/^\d{4,12}$/.test(a)){ m.className='lk-msg'; m.textContent='Use 4 to 12 digits.'; return; }
+    if(a!==b){ m.className='lk-msg'; m.textContent='The two codes do not match.'; return; }
+    hashCode(a).then(function(h){ store('local',KEY_USER,h); $('lkNew').value=''; $('lkNew2').value=''; m.className='lk-msg ok'; m.textContent='New access code saved on this browser.'; });
+  });
+  $('lkReset').addEventListener('click',function(){ var m=$('lkAdminMsg'); store('local',KEY_USER,null); m.className='lk-msg ok'; m.textContent='Access code reset to the default.'; });
+  setTimeout(function(){ try{ $('lkCode').focus(); }catch(e){} },0);
+})();
+</script>
+<!-- ===== END LOCK SCREEN ===== -->
 </body>
 </html>
